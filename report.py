@@ -12,6 +12,7 @@ import config
 import context
 import db
 import drones
+import helicopters
 
 logger = logging.getLogger(__name__)
 
@@ -51,6 +52,10 @@ DRONES (FAA Remote ID broadcasts heard by local receivers; operator names come
 from the serial number's manufacturer prefix):
 {drone_summary}
 
+HELICOPTERS (identified from the FAA aircraft registry or the rotorcraft ADS-B
+category; "PASSED CLOSE BY" means seen near the observer):
+{helicopter_summary}
+
 Write a daily air picture briefing that:
 - Opens with a header: AIR PICTURE — CHAGRIN FALLS, OH — {date}
 - Follows with a one-line EXECUTIVE SUMMARY (busy/quiet/unusual)
@@ -60,13 +65,19 @@ Write a daily air picture briefing that:
 - Has a DRONES section, one to three sentences, on the drones above: who,
   when, how high and fast. Never say where they were or how close they came.
   If none were heard, or the data was unavailable, say so in one line.
+- Has a HELICOPTERS section, two to five sentences: how many, which passed
+  close by, and who they belong to (medevac, police, utility, news, tour),
+  with registration, type and lowest altitude for the notable ones. Call a
+  helicopter privately owned when the data says so, and never guess an owner.
+  Never give distances or positions. Mention that the list is a sample, as
+  the data notes.
 - Has a NATIONAL PICTURE section, one to three sentences, on FAA ground stops,
   delay programs or national traffic that bear on today's numbers. If nothing
   notable happened nationally, say so in one line.
 - Closes with END OF DAILY AIR PICTURE
 
 Tone: professional but not boring, like a good military briefing with the occasional dry observation.
-Length: 300–500 words. Never make up flight details not in the data."""
+Length: 350–600 words. Never make up flight details not in the data."""
 
 
 def _format_flights(flights: list) -> str:
@@ -193,6 +204,7 @@ def generate_report(date_str: Optional[str] = None) -> str:
         nas_status=context.summarize_nas(start, end),
         national_traffic=context.summarize_national(start, end, config.REPORT_DAYS),
         drone_summary=drones.summarize(start, end),
+        helicopter_summary=helicopters.summarize(start, end),
     )
 
     client = anthropic.Anthropic(api_key=config.ANTHROPIC_API_KEY)
@@ -201,7 +213,7 @@ def generate_report(date_str: Optional[str] = None) -> str:
 
     response = client.messages.create(
         model=config.CLAUDE_MODEL,
-        max_tokens=1024,
+        max_tokens=1500,
         system=SYSTEM_PROMPT,
         messages=[{"role": "user", "content": prompt}],
     )

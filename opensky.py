@@ -29,7 +29,7 @@ _MS_TO_KTS = 1.94384
 
 
 @dataclass
-class Aircraft:
+class Aircraft:  # pylint: disable=too-many-instance-attributes
     """ADS-B contact returned by the OpenSky Network REST API."""
 
     icao_hex: str
@@ -39,6 +39,13 @@ class Aircraft:
     heading_deg: Optional[float]
     lat: Optional[float]
     lon: Optional[float]
+    # ADS-B emitter category, OpenSky's numbering (8 = rotorcraft). Only sent
+    # with extended=1; None when the aircraft didn't broadcast one.
+    category: Optional[int] = None
+
+
+# OpenSky's category codes that say something. 0 and 1 mean "no information".
+CATEGORY_ROTORCRAFT = 8
 
 
 def _distance_nm(lat1, lon1, lat2, lon2) -> float:
@@ -74,7 +81,8 @@ def fetch_aircraft(radius_nm: float = _DEFAULT_RADIUS_NM) -> List[Aircraft]:
     """Return aircraft within radius_nm of the observer location via OpenSky."""
     lat, lon = config.OBSERVER_LAT, config.OBSERVER_LON
     bbox = _bounding_box(lat, lon, radius_nm)
-    url = f"{_OPENSKY_URL}?lamin={bbox[0]:.4f}&lomin={bbox[1]:.4f}&lamax={bbox[2]:.4f}&lomax={bbox[3]:.4f}"
+    url = (f"{_OPENSKY_URL}?lamin={bbox[0]:.4f}&lomin={bbox[1]:.4f}"
+           f"&lamax={bbox[2]:.4f}&lomax={bbox[3]:.4f}&extended=1")
 
     states = _fetch_states(url)
     aircraft = []
@@ -99,6 +107,7 @@ def fetch_aircraft(radius_nm: float = _DEFAULT_RADIUS_NM) -> List[Aircraft]:
             heading_deg=s[10],
             lat=ac_lat,
             lon=ac_lon,
+            category=s[17] if len(s) > 17 and isinstance(s[17], int) and s[17] > 1 else None,
         ))
 
     logger.info("OpenSky: %d airborne contacts within %.0f nm", len(aircraft), radius_nm)

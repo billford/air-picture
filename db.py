@@ -1,3 +1,4 @@
+import math
 import sqlite3
 import logging
 from contextlib import contextmanager
@@ -80,7 +81,45 @@ def init_db():
             );
         """)
         _ensure_context_schema(conn)
+        _ensure_flight_columns(conn)
     logger.info("Database initialized at %s", config.DB_PATH)
+
+
+# Added after the table existed, so existing databases get them by ALTER TABLE
+# (scans run init_db() every cycle). min_dist_nm is the closest the aircraft
+# was seen to the observer, and alt_at_min_ft its altitude there: the latest
+# position alone can't tell a helicopter overhead from one 40 nm away.
+# category is the ADS-B emitter category as OpenSky numbers it (8 = rotorcraft).
+_FLIGHT_COLUMNS = {
+    "min_dist_nm": "REAL",
+    "alt_at_min_ft": "INTEGER",
+    "category": "INTEGER",
+}
+
+
+def _ensure_flight_columns(conn: sqlite3.Connection) -> None:
+    have = {r[1] for r in conn.execute("PRAGMA table_info(flights)").fetchall()}
+    for name, sql_type in _FLIGHT_COLUMNS.items():
+        if name not in have:
+            conn.execute(f"ALTER TABLE flights ADD COLUMN {name} {sql_type}")
+    if "min_dist_nm" not in have:
+        # Rows from before the column existed only kept their last position.
+        # Its distance is an upper bound on the closest approach: better than
+        # nothing for the reports that look back over them.
+        conn.create_function("distance_nm", 2, distance_nm, deterministic=True)
+        conn.execute("""UPDATE flights
+                        SET min_dist_nm = round(distance_nm(lat, lon), 2),
+                            alt_at_min_ft = altitude_ft
+                        WHERE lat IS NOT NULL AND lon IS NOT NULL""")
+
+
+def distance_nm(lat: float, lon: float) -> float:
+    """Great-circle distance from the observer in nautical miles."""
+    phi1, phi2 = math.radians(config.OBSERVER_LAT), math.radians(lat)
+    dphi = phi2 - phi1
+    dlam = math.radians(lon - config.OBSERVER_LON)
+    a = math.sin(dphi / 2) ** 2 + math.cos(phi1) * math.cos(phi2) * math.sin(dlam / 2) ** 2
+    return 2 * 3440.065 * math.asin(math.sqrt(a))
 
 
 def _ensure_context_schema(conn: sqlite3.Connection) -> None:
@@ -117,7 +156,7 @@ def _ensure_context_schema(conn: sqlite3.Connection) -> None:
     """)
 
 
-def log_aircraft(aircraft_list: list, session_id: str) -> int:
+def log_aircraft(aircraft_list: list, session_id: str) -> int:  # pylint: disable=too-many-locals
     """Insert or update aircraft records. Returns count of new flights logged."""
     now = datetime.now(timezone.utc)
     merge_cutoff = now - timedelta(hours=config.FLIGHT_MERGE_WINDOW_HOURS)
@@ -132,10 +171,12 @@ def log_aircraft(aircraft_list: list, session_id: str) -> int:
             heading = ac.heading_deg
             lat = ac.lat
             lon = ac.lon
+            category = getattr(ac, "category", None) or None
+            dist = round(distance_nm(lat, lon), 2) if lat is not None and lon is not None else None
 
             # Check for recent record with same ICAO
             existing = conn.execute(
-                """SELECT id, last_seen FROM flights
+                """SELECT id, last_seen, min_dist_nm FROM flights
                    WHERE icao_hex = ? AND last_seen >= ?
                    ORDER BY last_seen DESC LIMIT 1""",
                 (icao, merge_cutoff.isoformat()),
@@ -150,18 +191,28 @@ def log_aircraft(aircraft_list: list, session_id: str) -> int:
                         heading_deg = COALESCE(?, heading_deg),
                         lat = COALESCE(?, lat),
                         lon = COALESCE(?, lon),
+                        category = COALESCE(?, category),
                         last_seen = ?
                        WHERE id = ?""",
-                    (callsign, alt, speed, heading, lat, lon, now.isoformat(), existing["id"]),
+                    (callsign, alt, speed, heading, lat, lon, category, now.isoformat(), existing["id"]),
                 )
+                closer = dist is not None and (
+                    existing["min_dist_nm"] is None or dist < existing["min_dist_nm"])
+                if closer:
+                    conn.execute(
+                        "UPDATE flights SET min_dist_nm = ?, alt_at_min_ft = ? WHERE id = ?",
+                        (dist, alt, existing["id"]),
+                    )
             else:
                 conn.execute(
                     """INSERT INTO flights
                        (icao_hex, callsign, altitude_ft, speed_kts, heading_deg,
-                        lat, lon, scan_time, first_seen, last_seen, session_id)
-                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                        lat, lon, scan_time, first_seen, last_seen, session_id,
+                        min_dist_nm, alt_at_min_ft, category)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                     (icao, callsign, alt, speed, heading, lat, lon,
-                     now.isoformat(), now.isoformat(), now.isoformat(), session_id),
+                     now.isoformat(), now.isoformat(), now.isoformat(), session_id,
+                     dist, alt if dist is not None else None, category),
                 )
                 new_count += 1
 
@@ -313,6 +364,22 @@ def get_window_flights(start: datetime, end: datetime) -> list:
     with get_conn() as conn:
         rows = conn.execute(
             """SELECT * FROM flights WHERE scan_time >= ? AND scan_time < ?
+               ORDER BY first_seen""",
+            (_iso(start), _iso(end)),
+        ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def get_window_flights_seen(start: datetime, end: datetime) -> list:
+    """Flight records that overlap [start, end): seen at any point in it.
+
+    get_window_flights() goes by scan_time, when the record was opened, which
+    drops a helicopter that was first logged just before the window and kept
+    flying into it.
+    """
+    with get_conn() as conn:
+        rows = conn.execute(
+            """SELECT * FROM flights WHERE last_seen >= ? AND first_seen < ?
                ORDER BY first_seen""",
             (_iso(start), _iso(end)),
         ).fetchall()

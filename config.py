@@ -102,6 +102,13 @@ DRONE_MQTT_USER = os.getenv("DRONE_MQTT_USER", "")
 DRONE_MQTT_PASS = os.getenv("DRONE_MQTT_PASS", "")
 DRONE_MQTT_TOPIC = os.getenv("DRONE_MQTT_TOPIC", "drone_watch/visits")
 
+# Helicopters (registry.py, helicopters.py). The rotorcraft list comes from the
+# FAA registry, refreshed monthly; it is downloaded data, not committed.
+ROTORCRAFT_PATH = str(Path(__file__).parent / "rotorcraft.json")
+# "Passed close by": the closest position seen was within this many nm. The
+# report says only close or not, never the distance (the observer is a house).
+HELI_NEARBY_NM = float(os.getenv("HELI_NEARBY_NM", "2"))
+
 # Lock file to avoid conflict with Claude Desktop MCP
 LOCK_FILE = "/tmp/sdr_adsb.lock"
 

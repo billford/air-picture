@@ -36,6 +36,9 @@ cp .env.example .env
 
 # 6. Generate a report manually
 .venv/bin/python agent.py --report
+
+# 7. Download the FAA helicopter list (the report also does this monthly)
+.venv/bin/python agent.py --refresh-registry
 ```
 
 ## Scheduling (macOS launchd)
@@ -88,6 +91,33 @@ unavailable.
 The report is public, so only what flew, when, how high and how fast goes
 into it: no positions, and no distances from the receivers.
 
+## Helicopters
+
+The briefing has a HELICOPTERS section. A logged aircraft counts as a
+helicopter when its ICAO hex is a rotorcraft on the FAA registry, or when it
+broadcast the rotorcraft ADS-B emitter category (OpenSky's category 8), which
+also catches helicopters registered abroad.
+
+`registry.py` downloads the FAA's releasable aircraft database (about 70 MB)
+and keeps the roughly 30,000 rotorcraft in `rotorcraft.json`, which is not
+committed. The report refreshes it when it is over 30 days old, and keeps the
+old list if the download fails. To refresh it by hand:
+
+```bash
+.venv/bin/python agent.py --refresh-registry
+```
+
+Each flight records the closest it was seen to the observer (`min_dist_nm`)
+and its altitude there. A helicopter seen within `HELI_NEARBY_NM` (default
+2 nm) is marked as having passed close by. Like the drones, the public report
+says only close or not, never a distance or position, and it names an
+operator only when the registrant is a company or government body, never an
+individual.
+
+Most positions come from one OpenSky snapshot per scan, every 15 to 30
+minutes, so the section is a sample: a pass overhead between scans is
+missed.
+
 ## Conflict management
 
 The agent writes a PID lock file to `/tmp/sdr_adsb.lock` before accessing
@@ -114,6 +144,8 @@ air-picture/
 ├── detect.py       # Anomaly detection engine
 ├── report.py       # Claude API briefing generation
 ├── drones.py       # DRONES section from drone-watch (MQTT)
+├── helicopters.py  # HELICOPTERS section
+├── registry.py     # FAA registry: which hex codes are helicopters
 ├── deliver.py      # File / ntfy / Facebook / Zapier / GitHub Pages delivery
 ├── build_site.py       # Static site generator (reads reports/, writes docs/)
 ├── dashboard.py        # Analytics dashboard builder (writes docs/dashboard.html)

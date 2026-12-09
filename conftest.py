@@ -30,6 +30,8 @@ def _no_real_delivery(monkeypatch, tmp_path):
     # Same for the database: a query a test forgot to mock read the real
     # air_picture.db. Tests that want a database set their own DB_PATH.
     monkeypatch.setattr(config, "DB_PATH", str(tmp_path / "test.db"))
+    # Likewise the FAA rotorcraft list, which registry.refresh() rewrites.
+    monkeypatch.setattr(config, "ROTORCRAFT_PATH", str(tmp_path / "rotorcraft.json"))
     for key in ("EMAIL_TO", "EMAIL_FROM", "SMTP_HOST", "SMTP_USER", "SMTP_PASS"):
         monkeypatch.setattr(config, key, "")
     monkeypatch.setattr(smtplib, "SMTP", _refuse)

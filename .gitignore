@@ -18,3 +18,7 @@ docs/
 
 # alerts.py throttle state — local runtime state, not configuration
 .alert_state.json
+
+# FAA rotorcraft list (registry.py) - downloaded monthly, ~2 MB
+rotorcraft.json
+rotorcraft.tmp

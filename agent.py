@@ -344,6 +344,8 @@ def main():
     group.add_argument("--report", action="store_true", help="Generate and deliver today's report")
     group.add_argument("--init", action="store_true", help="Initialize the database")
     group.add_argument("--status", action="store_true", help="Print today's stats")
+    group.add_argument("--refresh-registry", action="store_true",
+                       help="Download the FAA registry's helicopter list now")
     parser.add_argument("--date", help="Date for --report (YYYY-MM-DD, default: today)")
 
     args = parser.parse_args()
@@ -361,6 +363,10 @@ def main():
 
     elif args.status:
         run_status()
+
+    elif args.refresh_registry:
+        import registry  # pylint: disable=import-outside-toplevel
+        print(f"[registry] {registry.refresh()} rotorcraft on the FAA registry.")
 
 
 if __name__ == "__main__":
