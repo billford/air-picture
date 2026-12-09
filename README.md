@@ -75,6 +75,19 @@ To prevent missed reports when the Mac is asleep, schedule a daily wake 5 minute
 sudo pmset repeat wake MTWRFSU 09:55:00
 ```
 
+## Drones
+
+The briefing has a DRONES section from [drone-watch](https://github.com/billford/drone-watch),
+which hears FAA Remote ID broadcasts at the house. `drones.py` reads its
+retained MQTT message `drone_watch/visits` (the last 48 h of visits) once per
+report. Set `DRONE_MQTT_HOST`, `DRONE_MQTT_USER` and `DRONE_MQTT_PASS` in
+`.env`; unset, the section says drone monitoring isn't configured. If the
+broker can't be reached the report still goes out, saying the drone data was
+unavailable.
+
+The report is public, so only what flew, when, how high and how fast goes
+into it: no positions, and no distances from the receivers.
+
 ## Conflict management
 
 The agent writes a PID lock file to `/tmp/sdr_adsb.lock` before accessing
@@ -100,6 +113,7 @@ air-picture/
 ├── db.py           # SQLite operations
 ├── detect.py       # Anomaly detection engine
 ├── report.py       # Claude API briefing generation
+├── drones.py       # DRONES section from drone-watch (MQTT)
 ├── deliver.py      # File / ntfy / Facebook / Zapier / GitHub Pages delivery
 ├── build_site.py       # Static site generator (reads reports/, writes docs/)
 ├── dashboard.py        # Analytics dashboard builder (writes docs/dashboard.html)

@@ -94,6 +94,14 @@ SMTP_PASS = os.getenv("SMTP_PASS", "")
 # honoured so an existing .env keeps working.
 PUBLISH_SITE = os.getenv("PUBLISH_SITE", os.getenv("GITHUB_PAGES", "true")).lower() == "true"
 
+# Drones: drone-watch's retained Remote ID visit list on the house MQTT broker
+# (drones.py). Unset host = no DRONES data in the report.
+DRONE_MQTT_HOST = os.getenv("DRONE_MQTT_HOST", "")
+DRONE_MQTT_PORT = int(os.getenv("DRONE_MQTT_PORT", "1883"))
+DRONE_MQTT_USER = os.getenv("DRONE_MQTT_USER", "")
+DRONE_MQTT_PASS = os.getenv("DRONE_MQTT_PASS", "")
+DRONE_MQTT_TOPIC = os.getenv("DRONE_MQTT_TOPIC", "drone_watch/visits")
+
 # Lock file to avoid conflict with Claude Desktop MCP
 LOCK_FILE = "/tmp/sdr_adsb.lock"
 

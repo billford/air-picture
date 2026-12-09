@@ -11,6 +11,7 @@ import anthropic
 import config
 import context
 import db
+import drones
 
 logger = logging.getLogger(__name__)
 
@@ -46,19 +47,26 @@ NATIONAL AIRSPACE STATUS (FAA, nasstatus.faa.gov):
 NATIONAL TRAFFIC (OpenSky, continental US):
 {national_traffic}
 
+DRONES (FAA Remote ID broadcasts heard by local receivers; operator names come
+from the serial number's manufacturer prefix):
+{drone_summary}
+
 Write a daily air picture briefing that:
 - Opens with a header: AIR PICTURE — CHAGRIN FALLS, OH — {date}
 - Follows with a one-line EXECUTIVE SUMMARY (busy/quiet/unusual)
 - Has a NOTABLE TRAFFIC section listing interesting flights with plain English descriptions
 - Has an ANOMALIES section calling out flagged contacts with mild dramatic flair but factual
 - Has a PATTERN NOTES section on traffic patterns, timing, regulars
+- Has a DRONES section, one to three sentences, on the drones above: who,
+  when, how high and fast. Never say where they were or how close they came.
+  If none were heard, or the data was unavailable, say so in one line.
 - Has a NATIONAL PICTURE section, one to three sentences, on FAA ground stops,
   delay programs or national traffic that bear on today's numbers. If nothing
   notable happened nationally, say so in one line.
 - Closes with END OF DAILY AIR PICTURE
 
 Tone: professional but not boring, like a good military briefing with the occasional dry observation.
-Length: 300–450 words. Never make up flight details not in the data."""
+Length: 300–500 words. Never make up flight details not in the data."""
 
 
 def _format_flights(flights: list) -> str:
@@ -184,6 +192,7 @@ def generate_report(date_str: Optional[str] = None) -> str:
         baseline_comparison=_format_baseline(baseline, total),
         nas_status=context.summarize_nas(start, end),
         national_traffic=context.summarize_national(start, end, config.REPORT_DAYS),
+        drone_summary=drones.summarize(start, end),
     )
 
     client = anthropic.Anthropic(api_key=config.ANTHROPIC_API_KEY)

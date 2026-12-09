@@ -1,4 +1,5 @@
 anthropic>=0.40.0
+paho-mqtt>=2.0
 # sdr-mcp is installed from the mcp-sdr checkout: ~/mcp-sdr on lola,
 # ~/Projects/mcp-sdr on the laptop. Install with: pip install -e <checkout>
 # agent.py locates it via config.SDR_MCP_PATH, which checks ~/Projects/mcp-sdr,
