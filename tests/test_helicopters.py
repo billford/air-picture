@@ -82,7 +82,7 @@ class TestRegistry(unittest.TestCase):
         self.assertIsNone(registry.lookup("A00001"))
 
     def test_refresh_refuses_empty_result(self):
-        Path(config.ROTORCRAFT_PATH).write_text('{"ABC123": {}}')
+        Path(config.ROTORCRAFT_PATH).write_text('{"ABC123": {}}', encoding="utf-8")
         buf = io.BytesIO()
         with zipfile.ZipFile(buf, "w") as zf:
             zf.writestr("MASTER.txt", "﻿" + MASTER_HEADER + "\n")
@@ -90,16 +90,16 @@ class TestRegistry(unittest.TestCase):
         with mock.patch("urllib.request.urlopen", return_value=io.BytesIO(buf.getvalue())):
             with self.assertRaises(ValueError):
                 registry.refresh()
-        self.assertIn("ABC123", Path(config.ROTORCRAFT_PATH).read_text())
+        self.assertIn("ABC123", Path(config.ROTORCRAFT_PATH).read_text(encoding="utf-8"))
 
     def test_ensure_fresh_keeps_old_list_when_download_fails(self):
-        Path(config.ROTORCRAFT_PATH).write_text('{"ABC123": {"reg": "N1"}}')
+        Path(config.ROTORCRAFT_PATH).write_text('{"ABC123": {"reg": "N1"}}', encoding="utf-8")
         with mock.patch.object(registry.time, "time", return_value=9e12):
             registry.ensure_fresh()  # network is blocked in tests; must not raise
         self.assertEqual(registry.lookup("abc123"), {"reg": "N1"})
 
     def test_ensure_fresh_skips_recent_file(self):
-        Path(config.ROTORCRAFT_PATH).write_text("{}")
+        Path(config.ROTORCRAFT_PATH).write_text("{}", encoding="utf-8")
         with mock.patch.object(registry, "refresh") as refresh:
             registry.ensure_fresh()
         refresh.assert_not_called()
