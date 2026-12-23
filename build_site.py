@@ -7,6 +7,8 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
+import config
+
 REPO_ROOT = Path(__file__).parent
 REPORTS_DIR = REPO_ROOT / "reports"
 OUT_DIR = REPO_ROOT / "docs"
@@ -241,7 +243,7 @@ HEADER = """<header>
   <a href="index.html" class="site-title">
     <span class="callsign">AIR PICTURE</span>
     <span class="sep">·</span>
-    <span class="location">CHAGRIN FALLS, OH · 41.43°N 81.40°W</span>
+    <span class="location">MY HOUSE</span>
   </a>
   <nav class="site-nav">
     <a href="dashboard.html">Dashboard</a>
@@ -249,7 +251,7 @@ HEADER = """<header>
 </header>"""
 
 FOOTER = """<footer>
-  <p>ADS-B ground station &mdash; Chagrin Falls, Ohio</p>
+  <p>ADS-B ground station &mdash; My house</p>
 </footer>"""
 
 
@@ -276,6 +278,20 @@ def page_wrap(title: str, body: str) -> str:
 # Build
 # ---------------------------------------------------------------------------
 
+_COORDINATES = re.compile(
+    r"\s*(?:[—-]\s*)?@\s*-?\d{1,3}\.\d+,\s*-?\d{1,3}\.\d+"
+    r"|\s*\(?\b\d{1,3}\.\d+°\s?[NS],?\s*\d{1,3}\.\d+°\s?[EW]\)?"
+)
+
+
+def redact(text: str) -> str:
+    """Remove coordinates and configured place names before publishing."""
+    text = _COORDINATES.sub("", text)
+    for term in sorted(config.REDACT_TERMS, key=len, reverse=True):
+        text = re.sub(re.escape(term), config.OBSERVER_NAME, text, flags=re.IGNORECASE)
+    return text
+
+
 def load_reports() -> list[dict]:
     """Return list of report dicts sorted newest-first."""
     reports = []
@@ -284,7 +300,7 @@ def load_reports() -> list[dict]:
         if not m:
             continue
         date_str = m.group(1)
-        text = path.read_text(encoding="utf-8")
+        text = redact(path.read_text(encoding="utf-8"))
         reports.append({
             "date": date_str,
             "slug": date_str,
@@ -319,7 +335,7 @@ def build_index(reports: list[dict]) -> str:
   <p>{count} {noun} on record</p>
 </div>
 {list_html}"""
-    return page_wrap("Air Picture — Chagrin Falls, OH", body)
+    return page_wrap("Air Picture — My house", body)
 
 
 def build_report_page(report: dict, prev_slug: str | None, next_slug: str | None) -> str:

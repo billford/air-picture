@@ -345,7 +345,7 @@ _HEADER = """<header>
   <a href="index.html" class="site-title">
     <span class="callsign">AIR PICTURE</span>
     <span class="sep">&middot;</span>
-    <span class="location">CHAGRIN FALLS, OH &middot; 41.43&deg;N 81.40&deg;W</span>
+    <span class="location">MY HOUSE</span>
   </a>
   <nav class="site-nav">
     <a href="index.html">Briefings</a>
@@ -353,7 +353,7 @@ _HEADER = """<header>
 </header>"""
 
 _FOOTER = """<footer>
-  <p>ADS-B ground station &mdash; Chagrin Falls, Ohio</p>
+  <p>ADS-B ground station &mdash; My house</p>
 </footer>"""
 
 # ── Anomaly type glossary ──────────────────────────────────────────────────────

@@ -11,9 +11,30 @@ if _env_file.exists():
             _k, _, _v = _line.partition("=")
             os.environ.setdefault(_k.strip(), _v.strip())
 
-# Observer location — Chagrin Falls, OH
-OBSERVER_LAT = 41.4270
-OBSERVER_LON = -81.3990
+# Observer location. The position is private: set OBSERVER_LAT and OBSERVER_LON in
+# .env, never here. OBSERVER_NAME is what published pages and briefings call it.
+OBSERVER_NAME = "My house"
+
+
+def _coordinate(name: str) -> float | None:
+    """Return the named environment variable as a float, or None when unset."""
+    value = os.getenv(name, "").strip()
+    return float(value) if value else None
+
+
+OBSERVER_LAT = _coordinate("OBSERVER_LAT")
+OBSERVER_LON = _coordinate("OBSERVER_LON")
+
+# Extra words to scrub from published briefings, separated by "|" (older reports
+# may name the town). Kept in .env so the words themselves are not committed.
+REDACT_TERMS = [t.strip() for t in os.getenv("REDACT_TERMS", "").split("|") if t.strip()]
+
+
+def observer_position() -> tuple[float, float]:
+    """Return (lat, lon), or fail loudly if .env does not set them."""
+    if OBSERVER_LAT is None or OBSERVER_LON is None:
+        raise RuntimeError("Set OBSERVER_LAT and OBSERVER_LON in .env")
+    return OBSERVER_LAT, OBSERVER_LON
 
 # Scan loop
 SCAN_INTERVAL_MINUTES = 30
