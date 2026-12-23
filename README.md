@@ -1,14 +1,8 @@
 # Air Picture — Aircraft Watch Agent
 
-Monitors aircraft over Chagrin Falls, Ohio throughout the day. Logs all
+Monitors aircraft over my house throughout the day. Logs all
 ADS-B traffic to SQLite, detects anomalies, and generates a daily
 intelligence-style briefing via Claude.
-
-## Site
-
-| Dashboard | Daily Briefings |
-|-----------|----------------|
-| ![Analytics Dashboard](screenshots/dashboard.png) | ![Daily Briefings](screenshots/index.png) |
 
 ## Setup
 
@@ -23,7 +17,7 @@ python3 -m venv .venv
 
 # 2. Configure credentials
 cp .env.example .env
-# Edit .env — set ANTHROPIC_API_KEY at minimum
+# Edit .env — set ANTHROPIC_API_KEY, OBSERVER_LAT and OBSERVER_LON at minimum
 
 # 3. Initialize database
 .venv/bin/python agent.py --init
@@ -152,7 +146,6 @@ air-picture/
 ├── screenshot.py       # Headless screenshot tool (updates screenshots/)
 ├── notable_events.json # Hand-curated notable detections shown on dashboard
 ├── docs/               # Generated GitHub Pages site (committed)
-├── screenshots/        # README screenshots (committed)
 ├── air_picture.db      # SQLite database (created on --init)
 ├── reports/            # Daily report archive (gitignored, local only)
 └── .env                # Credentials (gitignored)

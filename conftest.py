@@ -32,6 +32,10 @@ def _no_real_delivery(monkeypatch, tmp_path):
     monkeypatch.setattr(config, "DB_PATH", str(tmp_path / "test.db"))
     # Likewise the FAA rotorcraft list, which registry.refresh() rewrites.
     monkeypatch.setattr(config, "ROTORCRAFT_PATH", str(tmp_path / "rotorcraft.json"))
+    # A made-up position, so no test depends on (or reveals) the real one.
+    monkeypatch.setattr(config, "OBSERVER_LAT", 40.0)
+    monkeypatch.setattr(config, "OBSERVER_LON", -100.0)
+    monkeypatch.setattr(config, "REDACT_TERMS", [])
     for key in ("EMAIL_TO", "EMAIL_FROM", "SMTP_HOST", "SMTP_USER", "SMTP_PASS"):
         monkeypatch.setattr(config, key, "")
     monkeypatch.setattr(smtplib, "SMTP", _refuse)

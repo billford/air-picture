@@ -115,9 +115,10 @@ def _ensure_flight_columns(conn: sqlite3.Connection) -> None:
 
 def distance_nm(lat: float, lon: float) -> float:
     """Great-circle distance from the observer in nautical miles."""
-    phi1, phi2 = math.radians(config.OBSERVER_LAT), math.radians(lat)
+    observer_lat, observer_lon = config.observer_position()
+    phi1, phi2 = math.radians(observer_lat), math.radians(lat)
     dphi = phi2 - phi1
-    dlam = math.radians(lon - config.OBSERVER_LON)
+    dlam = math.radians(lon - observer_lon)
     a = math.sin(dphi / 2) ** 2 + math.cos(phi1) * math.cos(phi2) * math.sin(dlam / 2) ** 2
     return 2 * 3440.065 * math.asin(math.sqrt(a))
 

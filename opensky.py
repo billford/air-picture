@@ -79,7 +79,7 @@ def _fetch_states(url: str) -> list:
 
 def fetch_aircraft(radius_nm: float = _DEFAULT_RADIUS_NM) -> List[Aircraft]:
     """Return aircraft within radius_nm of the observer location via OpenSky."""
-    lat, lon = config.OBSERVER_LAT, config.OBSERVER_LON
+    lat, lon = config.observer_position()
     bbox = _bounding_box(lat, lon, radius_nm)
     url = (f"{_OPENSKY_URL}?lamin={bbox[0]:.4f}&lomin={bbox[1]:.4f}"
            f"&lamax={bbox[2]:.4f}&lomax={bbox[3]:.4f}&extended=1")

@@ -16,8 +16,9 @@ import helicopters
 
 logger = logging.getLogger(__name__)
 
-SYSTEM_PROMPT = """You are the air picture officer for Chagrin Falls, Ohio. You monitor all
-aircraft that fly over the area and produce a daily intelligence-style
+SYSTEM_PROMPT = """You are the air picture officer for a home receiving station, always called
+"My house". You monitor all
+aircraft that fly over it and produce a daily intelligence-style
 briefing for the base commander (who is a civilian with a sense of humor).
 
 Write the briefing exactly as specified in the user message. Never invent
@@ -27,10 +28,13 @@ When traffic is unusual, explain it only from what the data shows. The FAA
 airspace status and the national traffic comparison are there for exactly
 this: if they account for it, say so and cite them. If local traffic is down
 but national traffic is normal and the FAA reports nothing, say the cause is
-local or a data problem, and don't guess at weather or system-wide events."""
+local or a data problem, and don't guess at weather or system-wide events.
+
+The station's location is private. Never state or hint at a town, county, state,
+nearby airport, landmark or coordinates for it."""
 
 USER_TEMPLATE = """Today's date: {date}
-Location: Chagrin Falls, Ohio (41.43°N, 81.40°W)
+Location: My house
 Period covered: the 24 hours from {window_start} to {window_end}
 
 AIR TRAFFIC THIS PERIOD ({total_aircraft} total contacts, {unique_aircraft} unique aircraft):
@@ -57,7 +61,7 @@ category; "PASSED CLOSE BY" means seen near the observer):
 {helicopter_summary}
 
 Write a daily air picture briefing that:
-- Opens with a header: AIR PICTURE — CHAGRIN FALLS, OH — {date}
+- Opens with a header: AIR PICTURE — MY HOUSE — {date}
 - Follows with a one-line EXECUTIVE SUMMARY (busy/quiet/unusual)
 - Has a NOTABLE TRAFFIC section listing interesting flights with plain English descriptions
 - Has an ANOMALIES section calling out flagged contacts with mild dramatic flair but factual
@@ -101,8 +105,6 @@ def _format_flights(flights: list) -> str:
             parts.append(speed)
         if hdg:
             parts.append(hdg)
-        if f["lat"] and f["lon"]:
-            parts.append(f"@ {f['lat']:.3f},{f['lon']:.3f}")
         lines.append(" — ".join(parts))
 
     return "\n".join(lines[:80])  # cap at 80 entries to keep prompt manageable

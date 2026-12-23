@@ -39,7 +39,7 @@ def _registry_zip():
         _master_row("308PH", "1234567", "7", "PHI HEALTH LLC", "6", "a33e57"),
         _master_row("8YJ", "7654321", "1", "SMITH JOHN Q", "6", "AADF5A"),
         _master_row("12345", "1111111", "3", "SOME AIRLINE INC", "5", "A00001"),
-        _master_row("951CP", "2222222", "5", "CITY OF CLEVELAND", "6", "AD389E"),
+        _master_row("951CP", "2222222", "5", "CITY OF EXAMPLE", "6", "AD389E"),
     ]) + "\n"
     acftref = "\n".join([
         "﻿CODE,MFR,MODEL,TYPE-ACFT,",
@@ -71,7 +71,7 @@ class TestRegistry(unittest.TestCase):
         out = registry.parse(_registry_zip())
         self.assertIsNone(out["AADF5A"]["operator"])
         self.assertNotIn("SMITH", json.dumps(out))
-        self.assertEqual(out["AD389E"]["operator"], "CITY OF CLEVELAND")
+        self.assertEqual(out["AD389E"]["operator"], "CITY OF EXAMPLE")
 
     def test_refresh_writes_file_and_lookup_reads_it(self):
         with mock.patch("urllib.request.urlopen", return_value=io.BytesIO(_registry_zip())):

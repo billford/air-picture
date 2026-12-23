@@ -52,11 +52,11 @@ class TestFormatFlights(unittest.TestCase):
         result = report._format_flights([f])
         self.assertIn("alt unknown", result)
 
-    def test_coordinates_included_when_present(self):
-        f = _flight("A12345", callsign="UAL1", altitude_ft=35000, lat=41.43, lon=-81.40)
+    def test_coordinates_never_included(self):
+        f = _flight("A12345", callsign="UAL1", altitude_ft=35000, lat=40.01, lon=-100.01)
         result = report._format_flights([f])
-        self.assertIn("41.430", result)
-        self.assertIn("-81.400", result)
+        self.assertNotIn("40.010", result)
+        self.assertNotIn("-100.010", result)
 
     def test_duplicate_icao_deduplicated(self):
         f1 = _flight("A12345", callsign="UAL1", altitude_ft=35000)
